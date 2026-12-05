@@ -6070,5 +6070,51 @@
                 "value": "Umbro"
             }
         ]
+    },
+    {
+        "id": "749",
+        "name": "Odysseas Vlachodimos #1",
+        "image": "/products/jerseys/sfc/2026-2027-749/ODYSSEAS_BACK.png",
+        "imageFront": "/products/jerseys/sfc/2026-2027-749/ODYSSEAS_FRONT.png",
+        "imageBack": "/products/jerseys/sfc/2026-2027-749/ODYSSEAS_BACK.png",
+        "season": "2026-2027",
+        "details": [
+            {
+                "label": "Dorsal",
+                "value": "1"
+            },
+            {
+                "label": "Jugador",
+                "value": "Odysseas Vlachodimos"
+            },
+            {
+                "label": "Temporada",
+                "value": "2026-2027"
+            },
+            {
+                "label": "Competici\u00f3n",
+                "value": "LaLiga"
+            },
+            {
+                "label": "Ronda",
+                "value": "J5"
+            },
+            {
+                "label": "Rival",
+                "value": "Valencia CF"
+            },
+            {
+                "label": "Equipaci\u00f3n",
+                "value": "Portero"
+            },
+            {
+                "label": "Tipo",
+                "value": "Preparada"
+            },
+            {
+                "label": "Marca",
+                "value": "Adidas"
+            }
+        ]
     }
 ]
