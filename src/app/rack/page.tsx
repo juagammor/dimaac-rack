@@ -2,11 +2,20 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ClothesRack, type ClothesRackItem } from "@/components/dimaac/clothes-rack";
 import { catalogData, presentation } from "@/lib/site-data";
+import { withPublicBasePath } from "@/lib/public-path";
 
 type SeasonalClothesRackItem = ClothesRackItem & { season: string };
 
 const catalog: SeasonalClothesRackItem[] = catalogData.map((item) => ({
   ...item,
+  image: item.image ? withPublicBasePath(item.image) : undefined,
+  imageFront: item.imageFront ? withPublicBasePath(item.imageFront) : undefined,
+  imageBack: item.imageBack ? withPublicBasePath(item.imageBack) : undefined,
+  images: item.images?.map((image) =>
+    typeof image === "string"
+      ? withPublicBasePath(image)
+      : { ...image, value: withPublicBasePath(image.value) },
+  ),
   kind: "tee",
   colour: "#ffffff",
 }));

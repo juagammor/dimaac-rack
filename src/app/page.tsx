@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { catalogData, presentation } from "@/lib/site-data";
+import { withPublicBasePath } from "@/lib/public-path";
 
 type ContactSettings = Partial<
   Record<"description" | "instagram" | "twitter" | "email", string>
@@ -79,7 +80,7 @@ export default function Home() {
         className="flex h-[1207px] scroll-mt-16 items-center bg-no-repeat px-6 text-[#F5F5F5] sm:px-12"
         style={{
           backgroundColor: presentation.section.inicio.bg.color,
-          backgroundImage: `url("${presentation.section.inicio.bg.image}")`,
+          backgroundImage: `url("${withPublicBasePath(presentation.section.inicio.bg.image)}")`,
           backgroundPosition: "right 250px top",
           backgroundSize: "auto 1207px",
         }}
@@ -219,7 +220,7 @@ export default function Home() {
                 className="transition-opacity hover:opacity-60"
               >
                 <Image
-                  src="/instagram.png"
+                  src={withPublicBasePath("/instagram.png")}
                   alt=""
                   width={40}
                   height={40}
@@ -236,7 +237,7 @@ export default function Home() {
                 className="transition-opacity hover:opacity-60"
               >
                 <Image
-                  src="/x.png"
+                  src={withPublicBasePath("/x.png")}
                   alt=""
                   width={40}
                   height={40}
@@ -251,7 +252,7 @@ export default function Home() {
                 className="transition-opacity hover:opacity-60"
               >
                 <Image
-                  src="/gmail.png"
+                  src={withPublicBasePath("/gmail.png")}
                   alt=""
                   width={40}
                   height={40}

@@ -1,0 +1,232 @@
+-------------------------------------------------------------------------------------------------------------------
+Hello,
+
+I’m still unable to start my Node.js application, pielcajista-js, on server sv41.byethost41.org.
+
+When I try to start it from cPanel, I receive:
+
+500 Internal Server Error — cpsrvd Server at sv41.byethost41.org
+Error ID: 455427754744054
+
+The application’s passenger.log remains empty. The earlier application lock issue has been resolved, and the Next.js production build completes successfully.
+
+The application root is /home/jrshirtc/pielcajista-js, and the startup file is app.js.
+
+Could you please check the cPanel/Passenger or server error logs for this error ID and confirm why cPanel cannot start the application? Please also verify that Node.js applications are supported for my account and that the Passenger configuration is correct.
+
+Thank you.
+
+
+-------------------------------------------------------------------------------------------------------------------
+Support OperatorStaff December 3, 2026, 1:40 pm
+Hi there,
+
+The issue has been identified and resolved.
+
+The Node.js and Passenger configurations were working correctly. However, the Next.js application was returning a 404 error due to application routing and build-related module resolution issues within the cPanel Node.js virtual environment.
+
+To resolve the issue, we:
+
+- Configured the Next.js base path to `/js` to support subdirectory hosting.
+- Updated the TypeScript and Webpack configurations to resolve application module aliases correctly.
+- Addressed Tailwind CSS dependency and module resolution issues.
+- Rebuilt the Next.js application and restarted the Node.js service.
+
+The application is now working correctly. No changes to the existing Passenger or `.htaccess` configuration were required.
+
+Please let us know if there is anything we can do.
+
+
+Best Regards
+-------------------------------------------------------------------------------------------------------------------
+See the great features, try a preview of iFastNet Premium cPanel here: https://ifastnet.com/demo
+-------------------------------------------------------------------------------------------------------------------
+iFastNet - Proud winners of 2025 Forbes best webhosting for business.
+-------------------------------------------------------------------------------------------------------------------
+Premium hosting solutions available from https://ifastnet.com solid secure fast hosting !
+-------------------------------------------------------------------------------------------------------------------
+juanragamez@gmail.com December 5, 2026, 10:35 am
+Hello,
+
+After your changes, the application worked, but it started failing again when I stopped and restarted it. The latest Passenger log says:
+
+Could not find a production build in the '.next' directory. Try building your app with 'next build' before starting the production server.
+
+Could you please send me the final versions of all files you modified so I can keep my local project in sync? Please also provide the exact commands and steps I should follow to install dependencies, build the application, and restart it whenever needed, including the correct Node.js environment and application root.
+
+If any settings were changed only in cPanel, please list those as well. I’d like to be able to redeploy and restart the app without losing the configuration that made it work.
+
+Thank you.
+
+-------------------------------------------------------------------------------------------------------------------
+
+Support OperatorStaff December 5, 2026, 11:04 am
+Hello,
+
+Your application is running again at https://pielcajista.jrshirt.com/js, and it stayed up through a stop and start.
+
+What happened
+- On Dec 4, "Run NPM Install" in cPanel ran in production mode and removed the development packages, including TypeScript
+and Tailwind, which your build needs.
+- The npm run build that followed failed. A failed build leaves .next incomplete, so the app could not start once the
+running process ended.
+- Error ID 455427754744054 was cPanel's Node.js tool being killed. This was most likely from running start through "Run JS
+script", which never finishes.
+
+Node.js is supported on your account, and the Passenger configuration is correct.
+
+What we did now: reinstalled all packages, rebuilt and restarted. package.json, package-lock.json and your source files did
+not change.
+
+Correction to our earlier message: on Dec 3 we changed next.config.ts and tsconfig.json, and also saved app.js. We installed
+the development packages, reset file ownership and permissions on your account, and worked with /js/.htaccess. We have no
+copies from before those edits, so we can't give you an exact before-and-after comparison.
+
+Current files (in /home/jrshirtc/pielcajista-js)
+
+next.config.ts (the live file also has the old version commented out at the top):
+import type { NextConfig } from "next";
+import path from "node:path";
+
+const nextConfig: NextConfig = {
+cacheComponents: true,
+partialPrefetching: true,
+
+experimental: {
+cpus: 1,
+},
+
+turbopack: {
+rules: {
+"*.css": {
+loaders: ["@tailwindcss/turbopack"],
+as: "*.css",
+},
+},
+},
+
+basePath: "/js",
+
+webpack: (config) => {
+config.resolve.alias = {
+...config.resolve.alias,
+"@": path.resolve(__dirname, "src"),
+};
+
+return config;
+},
+};
+
+export default nextConfig;
+
+tsconfig.json:
+{
+"compilerOptions": {
+"target": "ES2017",
+"lib": ["dom", "dom.iterable", "esnext"],
+"allowJs": true,
+"skipLibCheck": true,
+"strict": true,
+"noEmit": true,
+"esModuleInterop": true,
+"module": "esnext",
+"moduleResolution": "bundler",
+"resolveJsonModule": true,
+"isolatedModules": true,
+"jsx": "react-jsx",
+"incremental": true,
+"plugins": [
+{
+"name": "next"
+}
+],
+"baseUrl": ".",
+"paths": {
+"@/*": ["./src/*"]
+}
+},
+"include": [
+"next-env.d.ts",
+"**/*.ts",
+"**/*.tsx",
+".next/types/**/*.ts",
+".next/dev/types/**/*.ts",
+"**/*.mts"
+],
+"exclude": ["node_modules"]
+}
+
+app.js (the live file also has the old test server commented out at the bottom):
+const http = require("node:http");
+const next = require("next");
+
+const port = Number(process.env.PORT || 3000);
+const app = next({ dev: false });
+const handle = app.getRequestHandler();
+
+app
+.prepare()
+.then(() => {
+http.createServer((req, res) => handle(req, res)).listen(port);
+})
+.catch((error) => {
+console.error("No se pudo iniciar Next.js:", error);
+process.exit(1);
+});
+
+cPanel settings (Setup Node.js App)
+
+┌───────────────────────┬───────────────────────────────────┐
+│ Setting │ Value │
+├───────────────────────┼───────────────────────────────────┤
+│ Node.js version │ 20 │
+├───────────────────────┼───────────────────────────────────┤
+│ Application mode │ Production │
+├───────────────────────┼───────────────────────────────────┤
+│ Application root │ pielcajista-js │
+├───────────────────────┼───────────────────────────────────┤
+│ Application URL │ pielcajista.jrshirt.com/js │
+├───────────────────────┼───────────────────────────────────┤
+│ Startup file │ app.js │
+├───────────────────────┼───────────────────────────────────┤
+│ Environment variables │ none │
+├───────────────────────┼───────────────────────────────────┤
+│ Passenger log │ /home/jrshirtc/logs/passenger.log │
+└───────────────────────┴───────────────────────────────────┘
+
+cPanel writes /home/jrshirtc/public_html/pielcajista/js/.htaccess from these settings, so don't edit or overwrite it.
+
+To redeploy
+└───────────────────────┴───────────────────────────────────┘
+
+cPanel writes /home/jrshirtc/public_html/pielcajista/js/.htaccess from these settings, so don't edit or overwrite it.
+
+To redeploy
+
+Upload your changed files, but not node_modules or .next. Then, in cPanel Terminal, run:
+source /home/jrshirtc/nodevenv/pielcajista-js/20/bin/activate
+cd /home/jrshirtc/pielcajista-js
+npm install --include=dev
+npm run build
+test -s .next/BUILD_ID && echo "BUILD OK" || echo "BUILD FAILED - do not restart"
+Only if the build succeeds and you see BUILD OK, click Restart in Setup Node.js App. To restart without code changes, just click Restart.
+
+- Don't use "Run NPM Install" for this app, as it removes the packages the build needs.
+- Don't run start or dev through "Run JS script". Use Start or Restart.
+- If a build fails, don't stop or restart the app. Fix the error and build again. The running process may only last until it is next idle, so do this
+promptly, ideally at a quiet time.
+
+Still to fix in your code (we have not changed these)
+1. Styling: Tailwind classes are not being generated. The likely fix is to add @tailwindcss/postcss and a postcss.config.mjs.
+2. Images: images loaded through next/image return 404 because their paths lack /js. For example, use /js/x.png instead of /x.png.
+3. Future installs: moving typescript, tailwindcss, @tailwindcss/* and @types/* into dependencies should stop a production install from removing them.
+4. Security: npm audit reports 8 vulnerabilities (1 critical, 7 moderate), which you should review.
+
+
+-------------------------------------------------------------------------------------------------------------------
+See the great features, try a preview of iFastNet Premium cPanel here: https://ifastnet.com/demo
+-------------------------------------------------------------------------------------------------------------------
+iFastNet - Proud winners of 2025 Forbes best webhosting for business.
+-------------------------------------------------------------------------------------------------------------------
+Premium hosting solutions available from https://ifastnet.com solid secure fast hosting !
+-------------------------------------------------------------------------------------------------------------------
