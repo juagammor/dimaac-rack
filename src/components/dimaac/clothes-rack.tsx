@@ -217,6 +217,7 @@ export function ClothesRack({
   const [stageOn, setStageOn] = useState(false);
   const [detailIndex, setDetailIndex] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [loadedProductImageSrc, setLoadedProductImageSrc] = useState<string | null>(null);
   // The garment a keyboard (or screen reader) focus is on: the live status follows this, never the mouse
   const [focusIdx, setFocusIdx] = useState(-1);
   const [, setActiveIdx] = useState(-1);
@@ -295,6 +296,18 @@ export function ClothesRack({
     let airLevel = 0;
     let needsSnap = true;
     let built = false;
+    let firstFrameDrawn = false;
+    let rackImagesRemaining = list.reduce((count, item) => count + (item.image ? 2 : 0), 0);
+
+    function updateReadyState() {
+      if (alive && firstFrameDrawn && rackImagesRemaining === 0) setReady(true);
+    }
+
+    function onRackImageSettled() {
+      if (!alive || rackImagesRemaining === 0) return;
+      rackImagesRemaining -= 1;
+      updateReadyState();
+    }
 
     // ----- the rack scene -----
     const fabricScans = texturesRef.current ?? {};
@@ -429,7 +442,12 @@ export function ClothesRack({
         // One frame is drawn before the canvas fades in, so there is no flash
         renderer.render(scene, camera);
         updateCaption();
-        requestAnimationFrame(() => requestAnimationFrame(() => alive && setReady(true)));
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            firstFrameDrawn = true;
+            updateReadyState();
+          }),
+        );
       }
       if (detailState) sizeDetail();
       updateCaption();
@@ -1197,7 +1215,9 @@ export function ClothesRack({
       buildRaf = 0;
       if (!alive) return;
       for (let k = 0; k < 2 && nextToBuild < list.length; k++, nextToBuild++) {
-        const garment = wardrobe.garment(list[nextToBuild]!, settings.current.hanger);
+        const garment = wardrobe.garment(list[nextToBuild]!, settings.current.hanger, {
+          onImageSettled: onRackImageSettled,
+        });
         scene.add(garment.object);
         entries.push({ garment, t: 0, tVelocity: 0, tGoal: 0, open: 0, x: 0, xVelocity: 0, cloth: new ClothMotion(), lastTVelocity: 0, lastXVelocity: 0 });
       }
@@ -1400,6 +1420,8 @@ export function ClothesRack({
     : [];
   const hasProductImages = productImages.length > 0;
   const productImage = productImages[photoIndex] ?? productImages[0];
+  const isProductImageLoading =
+    Boolean(productImage) && loadedProductImageSrc !== productImage?.src;
   const status = open && shown ? `${shown.name}, ${detailIndex + 1} of ${names.length}` : focusIdx >= 0 && names[focusIdx] ? `${names[focusIdx]!.name}, ${focusIdx + 1} of ${names.length}` : "";
   const unavailable = failed || lost || !ready;
 
@@ -1439,6 +1461,20 @@ export function ClothesRack({
           style={{ color: "color-mix(in srgb, var(--cr-ink) 70%, transparent)", transition: "opacity 0.35s ease" }}
         />
       </div>
+
+      {!ready && !failed && !lost && names.length > 0 ? (
+        <div
+          className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 text-[13px] text-(--cr-grey)"
+          role="status"
+          aria-live="polite"
+        >
+          <span
+            className="h-7 w-7 animate-spin rounded-full border-2 border-current border-t-transparent"
+            aria-hidden="true"
+          />
+          <span>Cargando Colección…</span>
+        </div>
+      ) : null}
 
       {failed || lost ? (
         <div className="absolute inset-0 z-[3] flex flex-col items-center justify-center gap-3 text-[13px]" role="alert">
@@ -1532,7 +1568,21 @@ export function ClothesRack({
                     priority
                     sizes="(max-width: 768px) 100vw, 65vw"
                     className="object-contain p-2 sm:p-5"
+                    onLoad={() => setLoadedProductImageSrc(productImage.src)}
+                    onError={() => setLoadedProductImageSrc(productImage.src)}
                   />
+                ) : null}
+                {isProductImageLoading ? (
+                  <div
+                    className="absolute inset-0 z-[1] flex items-center justify-center text-(--cr-grey)"
+                    role="status"
+                    aria-label="Cargando imagen"
+                  >
+                    <span
+                      className="h-8 w-8 animate-spin rounded-full border-2 border-current border-t-transparent"
+                      aria-hidden="true"
+                    />
+                  </div>
                 ) : null}
                 {productImages.length > 1 ? (
                   <>

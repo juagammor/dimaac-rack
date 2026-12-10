@@ -108,7 +108,7 @@ export type Rail = {
 
 export type Wardrobe = {
   /** fadeable: the garment's materials are made so it can fade in and out with setPass (the detail view's swaps). */
-  garment(spec: GarmentSpec, hanger: HangerFinish, options?: { fadeable?: boolean; onImageLoad?: () => void }): Garment;
+  garment(spec: GarmentSpec, hanger: HangerFinish, options?: { fadeable?: boolean; onImageLoad?: () => void; onImageSettled?: () => void }): Garment;
   rail(length: number, finish: RailFinish): Rail;
   /** The light the cloth is seen in: the studio when one was given and has loaded, else a plain room. Set it as
    * scene.environment once `ready` has settled. */
@@ -1528,7 +1528,7 @@ export function createWardrobe(
   function garment(
     spec: GarmentSpec,
     hangerFinish: HangerFinish,
-    options: { fadeable?: boolean; onImageLoad?: () => void } = {},
+    options: { fadeable?: boolean; onImageLoad?: () => void; onImageSettled?: () => void } = {},
   ): Garment {
     const k = parts(spec.kind);
     const fabric = fabrics.get(spec.kind)!;
@@ -1639,10 +1639,15 @@ export function createWardrobe(
               (options.onImageLoad ?? onImageLoad)?.();
             } catch (error) {
               console.error(`Could not prepare garment image: ${url}`, error);
+            } finally {
+              options.onImageSettled?.();
             }
           },
           undefined,
-          (error) => console.error(`Could not load garment image: ${url}`, error),
+          (error) => {
+            console.error(`Could not load garment image: ${url}`, error);
+            options.onImageSettled?.();
+          },
         );
       };
       addPhoto(spec.image!, false);
