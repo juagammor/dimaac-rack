@@ -6,6 +6,12 @@ import { withPublicBasePath } from "@/lib/public-path";
 
 type SeasonalClothesRackItem = ClothesRackItem & { season: string };
 
+const equipmentOrder = new Map(
+  ["Primera", "Segunda", "Tercera", "Cuarta", "Portero", "Entrenamiento"].map(
+    (equipment, index) => [equipment, index],
+  ),
+);
+
 const catalog: SeasonalClothesRackItem[] = catalogData.map((item) => ({
   ...item,
   image: item.image ? withPublicBasePath(item.image) : undefined,
@@ -27,7 +33,21 @@ async function SeasonalRack({
 }) {
   const { season: seasonParam } = await searchParams;
   const season = Array.isArray(seasonParam) ? seasonParam[0] : seasonParam;
-  const items = season ? catalog.filter((item) => item.season === season) : catalog;
+  const items = (season ? catalog.filter((item) => item.season === season) : catalog)
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const equipmentA = a.item.details?.find(
+        (detail) => detail.label === "Equipación",
+      )?.value;
+      const equipmentB = b.item.details?.find(
+        (detail) => detail.label === "Equipación",
+      )?.value;
+      const orderA = equipmentOrder.get(equipmentA ?? "") ?? equipmentOrder.size;
+      const orderB = equipmentOrder.get(equipmentB ?? "") ?? equipmentOrder.size;
+
+      return orderA - orderB || a.index - b.index;
+    })
+    .map(({ item }) => item);
 
   return (
     <main className="relative h-dvh min-h-[36rem] overflow-hidden bg-[#FAFAFA] text-[#0A0A0A] dark:bg-[#0B0B0C] dark:text-[#F5F5F5]">
@@ -76,7 +96,7 @@ export default function RackPage({
     <Suspense
       fallback={
         <main className="flex h-dvh min-h-[36rem] items-center justify-center bg-[#FAFAFA] text-[#6B7280] dark:bg-[#0B0B0C] dark:text-[#8B8F98]">
-          Loading collection…
+          Cargando Colección…
         </main>
       }
     >
